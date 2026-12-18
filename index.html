@@ -186,7 +186,7 @@
     sel:17,last_leak:18,play:19,pending_tile:20,pending_kind:21,pending_frame:22,leaks_seg:23};
   var O_ENEMY = 29, O_TOWER = 509, O_SHOT = 701, O_GLOW = 861; // in i32 units
   var E = 10, T = 8, S = 5, G = 4; // stride in i32s
-  var AREAS = ['top straight','right bend','middle straight','left bend','bottom straight','bottom bend'];
+  var AREAS = ['top straight','right side','middle straight','left side','bottom straight','gate road'];
 
   var TILE = 40, OY = 60, GW = 9, GH = 13, WAVES = 10;
 
@@ -283,10 +283,10 @@
     g.fillRect(gx-17, gy-13, 4, 26); g.fillRect(gx+13, gy-13, 4, 26);
     g.fillRect(gx-17, gy-17, 34, 4);
     g.fillStyle = C.mid.mint; g.fillRect(gx-17, gy-17, 34, 1.4);
-    // the core behind the door
-    g.beginPath(); g.arc(gx, gy, 8, 0, 6.2832); g.fillStyle = C.shade.coral; g.fill();
-    g.beginPath(); g.arc(gx, gy, 5, 0, 6.2832); g.fillStyle = C.mid.coral; g.fill();
-    g.beginPath(); g.arc(gx-1.5, gy-1.8, 2, 0, 6.2832); g.fillStyle = C.light.coral; g.fill();
+    // the core behind the door: amber, not coral — coral is the enemies' ink
+    g.beginPath(); g.arc(gx, gy, 8, 0, 6.2832); g.fillStyle = C.shade.amber; g.fill();
+    g.beginPath(); g.arc(gx, gy, 5, 0, 6.2832); g.fillStyle = C.mid.amber; g.fill();
+    g.beginPath(); g.arc(gx-1.5, gy-1.8, 2, 0, 6.2832); g.fillStyle = C.light.amber; g.fill();
   })();
 
   function isPath(c,r){
