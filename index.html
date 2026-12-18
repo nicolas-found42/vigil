@@ -25,17 +25,29 @@
   #hud .lvs{color:var(--coral)}
   #hud .gld{color:var(--amber)}
 
-  #bar{position:absolute;left:0;bottom:0;width:360px;height:62px;display:flex;flex-direction:column;gap:3px;
-    padding:4px 6px;opacity:0;transition:opacity .2s var(--ease)}
+  #bar{position:absolute;left:0;bottom:0;width:360px;height:50px;padding:0 6px 6px;
+    opacity:0;transition:opacity .2s var(--ease)}
   #bar.on{opacity:1}
-  #tabs{display:flex;gap:4px;height:16px}
-  .tab{flex:1;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--dim);
-    font:inherit;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;padding:0}
+  /* the tray is a drawer: closed it is one 44px button (what you'll place next);
+     open it is 5 family tabs over 6 cards (44px) — the drawer clears the gate while closed */
+  #pick{width:100%;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;
+    background:rgba(18,25,35,.92);border:1px solid var(--lane);border-radius:8px;color:var(--text);
+    font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  #pick .pn{color:var(--mint)}
+  #pick .pc{color:var(--amber)}
+  #pick .px{margin-left:auto;color:var(--dim);font-size:9px;letter-spacing:.12em}
+  #tray{position:absolute;left:0;bottom:50px;width:360px;display:none;flex-direction:column;gap:4px;
+    padding:8px 6px;background:rgba(11,15,20,.96);border-top:1px solid var(--lane);
+    border-radius:12px 12px 0 0;z-index:2}
+  #tray.open{display:flex}
+  #tabs{display:flex;gap:4px;height:32px}
+  .tab{flex:1;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--dim);
+    font:inherit;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:0}
   .tab.on{color:var(--mint);border-color:var(--lane);background:rgba(18,25,35,.75)}
-  #cards{display:flex;gap:3px;height:38px}
+  #cards{display:flex;gap:3px;height:44px}
   .tcard{flex:1;background:rgba(18,25,35,.8);border:1px solid var(--lane);border-radius:7px;color:var(--text);
-    font:inherit;font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;padding:2px 0;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;min-height:36px}
+    font:inherit;font-size:9px;letter-spacing:.02em;text-transform:uppercase;padding:3px 0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15;height:44px}
   .tcard .n{font-weight:500}
   .tcard .c{color:var(--amber);font-size:9px}
   .tcard.sel{border-color:var(--mint);color:var(--mint)}
@@ -104,8 +116,11 @@
   <div id="toast"></div>
 
   <div id="bar">
-    <div id="tabs"></div>
-    <div id="cards"></div>
+    <button id="pick"><span class="pn" id="pick-n">arrow</span><span class="pc" id="pick-c">45</span><span class="px">towers &#9662;</span></button>
+    <div id="tray">
+      <div id="tabs"></div>
+      <div id="cards"></div>
+    </div>
   </div>
 
   <div id="over">
@@ -189,13 +204,14 @@
   var O_ENEMY = 29, O_TOWER = 653, O_SHOT = 845, O_GLOW = 1005; // in i32 units
   var E = 13, T = 8, S = 5, G = 4; // stride in i32s
 
-  // the roster, mirrored from KINDS in src/lib.rs: [name, cost, family, range]
+  // the roster, mirrored from KINDS in src/lib.rs: [name, cost, family, range, blurb]
+  // blurb is what the armed hint line says: "<name> — <blurb>" (quill's copy, one column to edit)
   var KINDS = [
-    ['arrow',45,0,112],['crossbow',70,0,160],['repeater',85,0,100],['scatter',110,0,105],['harpoon',140,0,150],['ballista',220,0,210],
-    ['frost',65,1,96],['rime',90,1,110],['icicle',110,1,120],['coldsnap',150,1,105],['glacier',180,1,130],['whiteout',240,1,150],
-    ['ember',60,2,100],['mortar',90,2,160],['wildfire',130,2,150],['bombard',150,2,175],['furnace',210,2,150],['volcano',260,2,190],
-    ['lantern',80,3,120],['beacon',100,3,130],['lighthouse',120,3,130],['mirror',150,3,140],['eclipse',170,3,140],['prism',200,3,160],
-    ['mine',35,4,40],['caltrops',55,4,90],['toll',60,4,110],['barricade',75,4,70],['snare',95,4,100],['vault',100,4,0]
+    ['arrow',45,0,112,'straight shots'],['crossbow',70,0,160,'long, heavy bolt'],['repeater',85,0,100,'three fast shots'],['scatter',110,0,105,'hits three at once'],['harpoon',140,0,150,'pierces three targets'],['ballista',220,0,210,'one huge, slow hit'],
+    ['frost',65,1,96,'slows the pack'],['rime',90,1,110,'long, heavier slow'],['icicle',110,1,120,'pierces and slows'],['coldsnap',150,1,105,'freezes one target'],['glacier',180,1,130,'slows all around it'],['whiteout',240,1,150,'freezes the pack'],
+    ['ember',60,2,100,'burns what it hits'],['mortar',90,2,160,'splash damage'],['wildfire',130,2,150,'splash that burns'],['bombard',150,2,175,'heavy splash'],['furnace',210,2,150,'wide, burning splash'],['volcano',260,2,190,'huge, slow splash'],
+    ['lantern',80,3,120,'neighbours +30% damage'],['beacon',100,3,130,'neighbours +25% range'],['flare',120,3,130,'neighbours fire 20% faster'],['mirror',150,3,140,'two targets at once'],['eclipse',170,3,140,'marked take +35%'],['prism',200,3,160,'three-target beam'],
+    ['mine',35,4,40,'spends gold, buys time'],['caltrops',55,4,90,'slows all around it'],['toll',60,4,110,'pays 4 gold per kill'],['blockade',75,4,70,'freezes the lane'],['snare',95,4,100,'freezes a wide burst'],['vault',100,4,0,'15% of gold each wave']
   ];
   var FAMS = ['shot','cold','fire','light','works'];
   var trayFam = 0;
@@ -369,7 +385,9 @@
   // ---- input: press gate in Rust; here we only decide press vs drag ----
   var press = null;
   stage.addEventListener('pointerdown', function(e){
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button, #tray, #bar')) return;
+    // a tap outside the open tray closes it, and is spent on that — it never places a tower
+    if (document.getElementById('tray').classList.contains('open')) { setTray(false); return; }
     var p = toLocal(e);
     press = {x:p.x, y:p.y, f: st ? st[O.frame] : 0, moved:false};
     if (st && st[O.mode] === 0) {
@@ -470,23 +488,43 @@
     }
   }
 
-  // ---- tray: 5 tabs + the family's 6 cards, generated from KINDS ----
+  // ---- tray: a drawer. 5 family tabs + the family's 6 cards, generated from KINDS ----
   function buildTray(){
     var tb = document.getElementById('tabs'), cd = document.getElementById('cards');
     for (var f=0; f<5; f++){
       var b = document.createElement('button');
       b.className = 'tab'; b.textContent = FAMS[f]; b.dataset.f = f;
-      b.addEventListener('click', function(){ trayFam = +this.dataset.f; drawTray(); });
+      b.addEventListener('click', function(){ trayFam = +this.dataset.f; snapSelToFam(); drawTray(); });
       tb.appendChild(b);
     }
     for (var i=0;i<KINDS.length;i++){
       var d = document.createElement('button');
       d.className = 'tcard'; d.dataset.k = i;
       d.innerHTML = '<span class="n">' + KINDS[i][0] + '</span><span class="c">' + KINDS[i][1] + '</span>';
-      d.addEventListener('click', function(){ W.set_kind(+this.dataset.k); drawTray(); });
+      d.addEventListener('click', function(){ W.set_kind(+this.dataset.k); setTray(false); });
       cd.appendChild(d);
     }
+    document.getElementById('pick').addEventListener('click', function(){
+      setTray(!document.getElementById('tray').classList.contains('open'));
+    });
     drawTray();
+  }
+  function setTray(on){
+    document.getElementById('tray').classList.toggle('open', !!on);
+    if (on && st) trayFam = KINDS[st[O.sel]][2];   // open on the family you're holding
+    drawTray();
+  }
+  // the armed tower must always be one of the visible cards: switching family re-arms
+  // to the family's first affordable kind (or its first kind if none is affordable)
+  function snapSelToFam(){
+    if (!st || KINDS[st[O.sel]][2] === trayFam) return;
+    var g = st[O.gold], first = -1, pick = -1;
+    for (var k=0;k<KINDS.length;k++){
+      if (KINDS[k][2] !== trayFam) continue;
+      if (first < 0) first = k;
+      if (pick < 0 && KINDS[k][1] <= g) pick = k;
+    }
+    if (first >= 0) W.set_kind(pick >= 0 ? pick : first);
   }
   function drawTray(){
     if (!document.querySelector('.tab')) return;
@@ -498,6 +536,11 @@
       cards[j].style.display = vis ? '' : 'none';
       cards[j].classList.toggle('sel', st ? j === st[O.sel] : false);
       cards[j].classList.toggle('off', KINDS[j][1] > g);
+    }
+    if (st){
+      var k0 = st[O.sel];
+      document.getElementById('pick-n').textContent = KINDS[k0][0];
+      document.getElementById('pick-c').textContent = KINDS[k0][1];
     }
   }
 
@@ -744,6 +787,7 @@
         el.overSub.textContent = line;
       }
       if (m === 0){ built = false; }
+      if (m !== 1 && document.getElementById('tray').classList.contains('open')) setTray(false);
     }
     if (w !== shown.wave || l !== shown.lives || g !== shown.gold){
       shown.wave = w; shown.lives = l; shown.gold = g;
@@ -753,15 +797,18 @@
       drawTray();
     }
     var m1 = (m === 1);
-    var wantHint = m1 && !built;
+    var armed = m1 && st[O.pending_tile] >= 0;
+    var wantHint = m1 && (!built || armed);
     if (wantHint !== shown.hint){
       shown.hint = wantHint;
       el.hint.classList.toggle('on', wantHint);
     }
-    var armed = m1 && st[O.pending_tile] >= 0;
-    if (armed !== shown.armed){
-      shown.armed = armed;
-      el.hint.textContent = armed ? 'tap again to build' : 'tap a tile to build';
+    // the armed hint names the verb: "frost — slows the pack"
+    var pk0 = st[O.pending_kind];
+    var htxt = (armed && KINDS[pk0]) ? (KINDS[pk0][0] + ' \u2014 ' + KINDS[pk0][4]) : 'tap a tile to build';
+    if (htxt !== shown.htxt){
+      shown.htxt = htxt;
+      el.hint.textContent = htxt;
     }
   }
 
